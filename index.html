@@ -102,31 +102,47 @@
 
 <script>
 const PAGE = 48;
-const CATS = [
-  ['claude-code', 'Claude Code'], ['claude', 'Claude'], ['codex', 'Codex'], ['cursor', 'Cursor'],
-  ['design', '设计'], ['design-system', '设计'], ['ui', '设计'], ['frontend', '前端'],
-  ['memory', '记忆'], ['rag', '记忆'], ['mcp', 'MCP'], ['mcp-server', 'MCP'],
-  ['security', '安全'], ['reverse-engineering', '安全'],
-  ['video', '音视频'], ['audio', '音视频'], ['image', '音视频'],
-  ['testing', '测试'], ['qa', '测试'], ['code-review', '工程'], ['cli', '工程'],
-  ['developer-tools', '工具'], ['agent', '智能体'], ['ai-agents', '智能体'],
+const has = (r, t) => (r.topics || []).includes(t);
+const CHIPS = [
+  { label: '全部', test: () => true },
+  { label: 'Claude Code', test: r => has(r,'claude-code') || has(r,'claude-code-skill') },
+  { label: 'Codex', test: r => has(r,'codex') || has(r,'codex-skills') || has(r,'codex-skill') },
+  { label: 'Cursor', test: r => has(r,'cursor') },
+  { label: 'Claude', test: r => has(r,'claude') || has(r,'anthropic') },
+  { label: '插件', test: r => has(r,'claude-code-plugin') || has(r,'plugin') || has(r,'dsh-plugin') },
+  { label: '智能体', test: r => has(r,'ai-agents') || has(r,'ai-agent') || has(r,'agent') || has(r,'agentic-ai') },
+  { label: 'MCP', test: r => has(r,'mcp') || has(r,'mcp-server') },
+  { label: '记忆', test: r => has(r,'memory') || has(r,'ai-memory') || has(r,'rag') },
+  { label: '设计前端', test: r => has(r,'design') || has(r,'design-system') || has(r,'ui') || has(r,'frontend') },
+  { label: '音视频', test: r => has(r,'animation') || has(r,'video') || has(r,'image') || has(r,'audio') },
+  { label: '安全', test: r => has(r,'security') || has(r,'reverse-engineering') },
+  { label: '工具', test: r => has(r,'cli') || has(r,'developer-tools') || has(r,'ai-tools') || has(r,'automation') },
+  { label: '合集', test: r => has(r,'awesome-list') },
+  { label: 'DSH', test: r => has(r,'dsh-plugin') || has(r,'deepseek-harness') },
 ];
-let DATA = [], META = {}, ALL = [], topic = '全部', sortBy = 'stars', keyword = '', shown = PAGE;
+const SYN = [
+  ['记忆',['memory','rag']], ['设计',['design','ui','frontend']], ['安全',['security']],
+  ['视频',['video','animation']], ['图像',['image']], ['语音',['audio','voice']],
+  ['插件',['plugin']], ['智能体',['agent']], ['工具',['cli','tool']], ['合集',['awesome']], ['测试',['test','qa']],
+];
+let DATA = [], META = {}, ALL = [], chip = '全部', sortBy = 'stars', keyword = '', shown = PAGE;
 
 function fmt(n){ return n >= 1000 ? (n/1000).toFixed(1).replace(/\.0$/,'') + 'k' : String(n); }
 function days(iso){ const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
   if (d <= 0) return '今天'; if (d === 1) return '昨天'; if (d < 30) return d + ' 天前';
   if (d < 365) return Math.floor(d/30) + ' 个月前'; return Math.floor(d/365) + ' 年前'; }
-function catOf(repo){ for (const [k,label] of CATS) if ((repo.topics||[]).includes(k)) return label; return '其他'; }
+function hits(r, kw){
+  const hay = (r.full_name + ' ' + (r.description || '') + ' ' + (r.topics || []).join(' ')).toLowerCase();
+  if (hay.includes(kw)) return true;
+  for (const [cn, ens] of SYN) if (kw.includes(cn) && ens.some(e => hay.includes(e))) return true;
+  return false;
+}
+function chipTest(label){ return (CHIPS.find(c => c.label === label) || CHIPS[0]).test; }
 
 function render(){
-  const kw = keyword.trim().toLowerCase();
-  let list = ALL.filter(r => {
-    if (topic !== '全部' && topic !== '其他' && catOf(r) !== topic) return false;
-    if (topic === '其他' && catOf(r) !== '其他') return false;
-    if (!kw) return true;
-    return (r.full_name + ' ' + (r.description||'') + ' ' + (r.topics||[]).join(' ')).toLowerCase().includes(kw);
-  });
+  const kws = keyword.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const test = chipTest(chip);
+  let list = ALL.filter(r => test(r) && kws.every(k => hits(r, k)));
   if (sortBy === 'stars') list.sort((a,b) => b.stargazers_count - a.stargazers_count);
   if (sortBy === 'forks') list.sort((a,b) => b.forks_count - a.forks_count);
   if (sortBy === 'recent') list.sort((a,b) => new Date(b.pushed_at) - new Date(a.pushed_at));
@@ -149,14 +165,14 @@ function render(){
 }
 
 function buildChips(){
-  const counts = {};
-  ALL.forEach(r => { const c = catOf(r); counts[c] = (counts[c]||0) + 1; });
-  const order = ['全部', ...CATS.map(c=>c[1]).filter((v,i,a)=>a.indexOf(v)===i), '其他'];
-  document.getElementById('chips').innerHTML = order.filter(c => c === '全部' || counts[c])
-    .map(c => '<button class="chip' + (c===topic?' on':'') + '" data-c="' + c + '">' + c +
-      (c==='全部' ? ' ' + ALL.length : ' ' + counts[c]) + '</button>').join('');
+  const counts = CHIPS.map(c => ALL.filter(c.test).length);
+  document.getElementById('chips').innerHTML = CHIPS.map((c, i) => {
+    if (i > 0 && counts[i] === 0) return '';
+    const n = i === 0 ? ALL.length : counts[i];
+    return '<button class="chip' + (c.label===chip?' on':'') + '" data-c="' + c.label + '">' + c.label + ' ' + n + '</button>';
+  }).join('');
   document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
-    topic = b.dataset.c; shown = PAGE; buildChips(); render(); window.scrollTo({top:0,behavior:'smooth'});
+    chip = b.dataset.c; shown = PAGE; buildChips(); render(); window.scrollTo({top:0,behavior:'smooth'});
   });
 }
 
