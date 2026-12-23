@@ -95,7 +95,16 @@
   <button class="more" id="more" hidden>展开更多</button>
 
   <div class="note">
-    <b>安全提示：</b>这里只按 GitHub 公开数据收录，不审核任何代码。装配第三方 Skill 前先看仓库源码和权限范围，别把密钥、登录凭据交给陌生脚本。
+    <b>安全提示：</b>这里只按 GitHub 公开数据收录，不审核任何代码。网上有帖子说某技能站上出现大量恶意 Skill（帖子里写“9100+ 恶意 Skill 刷榜、高仿包藏后门”）；真假不好核实，但装第三方 Skill 前可以按下面几步自查。
+    <details style="margin-top:10px">
+      <summary style="cursor:pointer;color:var(--txt)">装之前，30 秒自查（点开）</summary>
+      <ol style="margin:8px 0 0;padding-left:20px;display:grid;gap:6px">
+        <li>先翻仓库源码里有没有可疑的脚本、外链下载、混淆代码；</li>
+        <li>留意它会读什么：浏览器目录、~/.ssh、.env、密钥、钱包、Steam 这类文件都别直接给；</li>
+        <li>看作者、最近提交和 issue，别只看星标；</li>
+        <li>先用不挂真实密钥的环境试跑，确认没事再放到日常用的机器上。</li>
+      </ol>
+    </details>
   </div>
   <footer>Skills 导航 · 数据源 GitHub · <span id="upd"></span></footer>
 </div>
